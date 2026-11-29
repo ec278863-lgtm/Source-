@@ -10,5 +10,13 @@
     }
   ],
   "topics": [],
-  "app": { "latest": "1.5", "message": "", "url": "" }
+  "app": {
+    "latest": "1.5",
+    "message": "",
+    "url": ""
+  },
+  "events": [],
+  "results": [],
+  "src": [],
+  "radar": []
 }
