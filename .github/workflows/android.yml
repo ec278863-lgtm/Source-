@@ -1,4 +1,5 @@
 # Builds the SOURCE Android app (APK) on GitHub. Download it from the run's "Artifacts" section.
+# Works with the files in the repo root (index.html, config.js, icons...). It makes its own package.json if one is missing.
 name: Build Android APK
 
 on:
@@ -21,11 +22,44 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - name: Prepare project files
+        run: |
+          if [ ! -f package.json ]; then
+          cat > package.json <<'JSON'
+          {
+            "name": "source-android",
+            "version": "0.1.0",
+            "private": true,
+            "dependencies": {
+              "@capacitor/core": "^7.0.0",
+              "@capacitor/android": "^7.0.0",
+              "@capacitor/local-notifications": "^7.0.0"
+            },
+            "devDependencies": {
+              "@capacitor/cli": "^7.0.0",
+              "@capacitor/assets": "^3.0.5"
+            }
+          }
+          JSON
+          fi
+          if [ ! -f capacitor.config.json ]; then
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "app.source.gh",
+            "appName": "SOURCE",
+            "webDir": "www",
+            "android": { "backgroundColor": "#101A32" }
+          }
+          JSON
+          fi
+          mkdir -p www
+          for f in index.html config.js manifest.webmanifest sw.js updates.json icon-192.png icon-512.png icon-maskable.png logo.png; do
+            if [ -f "$f" ]; then cp "$f" www/; fi
+          done
+          ls www
+
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-
-      - name: Build the app
-        run: node build-static.mjs
 
       - name: Create Android project
         run: npx cap add android
@@ -38,7 +72,10 @@ jobs:
 
       - name: App icon and splash screen
         continue-on-error: true   # falls back to the default icon if this step fails
-        run: npx @capacitor/assets generate --android --iconBackgroundColor '#101A32' --iconBackgroundColorDark '#101A32' --splashBackgroundColor '#101A32' --splashBackgroundColorDark '#101A32'
+        run: |
+          mkdir -p assets
+          if [ ! -f assets/icon-only.png ]; then cp icon-512.png assets/icon-only.png; fi
+          npx @capacitor/assets generate --android --iconBackgroundColor '#101A32' --iconBackgroundColorDark '#101A32' --splashBackgroundColor '#101A32' --splashBackgroundColorDark '#101A32'
 
       - name: Build APK
         run: |
@@ -63,13 +100,15 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm install --no-audit --no-fund
-      - run: node build-static.mjs
+      - name: Collect site files
+        run: |
+          mkdir -p site
+          for f in index.html config.js manifest.webmanifest sw.js updates.json icon-192.png icon-512.png icon-maskable.png logo.png; do
+            if [ -f "$f" ]; then cp "$f" site/; fi
+          done
+          ls site
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: docs
+          path: site
       - id: deploy
         uses: actions/deploy-pages@v4
