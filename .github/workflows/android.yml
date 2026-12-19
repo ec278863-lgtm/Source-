@@ -1,4 +1,5 @@
-name: Build SOURCE APK
+# Builds the SOURCE Android app (APK) on GitHub. Download it from the run's "Artifacts" section.
+name: Build Android APK
 
 on:
   push:
@@ -20,25 +21,23 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Prepare app files
-        run: |
-          # Remove spaces phones add to file names (e.g. "index .html" -> "index.html")
-          # If a fixed name already exists, the old spaced copy is removed instead
-          for f in *' '*; do [ -e "$f" ] || continue; t="${f// /}"; if [ -e "$t" ]; then rm "$f"; else mv "$f" "$t"; fi; done
-          ls -la
-          mkdir -p www assets
-          cp index.html manifest.webmanifest sw.js icon-192.png icon-512.png icon-maskable.png www/
-          cp logo.png assets/logo.png
-          if [ -f config.js ]; then cp config.js www/; fi
-
-      - name: Install
+      - name: Install dependencies
         run: npm install --no-audit --no-fund
+
+      - name: Build the app
+        run: node build-static.mjs
 
       - name: Create Android project
         run: npx cap add android
 
-      - name: App icon
-        continue-on-error: true
+      - name: Allow the microphone (oral practice recording)
+        run: |
+          f=android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n</manifest>#' "$f"
+          grep RECORD_AUDIO "$f"
+
+      - name: App icon and splash screen
+        continue-on-error: true   # falls back to the default icon if this step fails
         run: npx @capacitor/assets generate --android --iconBackgroundColor '#101A32' --iconBackgroundColorDark '#101A32' --splashBackgroundColor '#101A32' --splashBackgroundColorDark '#101A32'
 
       - name: Build APK
@@ -52,3 +51,25 @@ jobs:
         with:
           name: SOURCE-android
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+  pages:
+    # Also publishes the app to GitHub Pages so it can be installed from Chrome.
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: node build-static.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - id: deploy
+        uses: actions/deploy-pages@v4
