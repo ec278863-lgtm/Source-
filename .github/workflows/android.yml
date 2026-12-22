@@ -74,12 +74,26 @@ jobs:
         run: |
           src=icon-512.png
           if [ ! -f "$src" ]; then src=logo.png; fi
-          echo "icon source: $src"
           python3 -m pip install --quiet --break-system-packages pillow
           python3 - "$src" <<'PY'
-          import sys, os, shutil
+          import sys, os, shutil, re, base64, io
           from PIL import Image
-          src = Image.open(sys.argv[1]).convert("RGBA")
+          src = None
+          # Best: take the logo that is inside index.html, so the app icon always matches the app.
+          try:
+              h = open("index.html", encoding="utf-8").read()
+              for m in re.findall(r'data:image/svg\+xml;base64,([A-Za-z0-9+/=]{200,})', h):
+                  svg = base64.b64decode(m).decode("utf-8", "ignore")
+                  p = re.search(r'data:image/png;base64,([A-Za-z0-9+/=]+)', svg)
+                  if p:
+                      src = Image.open(io.BytesIO(base64.b64decode(p.group(1)))).convert("RGBA")
+                      print("icon taken from index.html")
+                      break
+          except Exception as e:
+              print("index.html icon failed:", e)
+          if src is None:
+              src = Image.open(sys.argv[1]).convert("RGBA")
+              print("icon taken from", sys.argv[1])
           res = "android/app/src/main/res"
           shutil.rmtree(res + "/mipmap-anydpi-v26", ignore_errors=True)
           for d, n in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)):
