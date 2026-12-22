@@ -48,7 +48,7 @@ jobs:
             "appId": "app.source.gh",
             "appName": "SOURCE",
             "webDir": "www",
-            "android": { "backgroundColor": "#101A32" }
+            "android": { "backgroundColor": "#101A32", "adjustMarginsForEdgeToEdge": "force" }
           }
           JSON
           fi
@@ -70,12 +70,74 @@ jobs:
           sed -i 's#</manifest>#    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n</manifest>#' "$f"
           grep RECORD_AUDIO "$f"
 
-      - name: App icon and splash screen
-        continue-on-error: true   # falls back to the default icon if this step fails
+      - name: App icon
         run: |
-          mkdir -p assets
-          if [ ! -f assets/icon-only.png ]; then cp icon-512.png assets/icon-only.png; fi
-          npx @capacitor/assets generate --android --iconBackgroundColor '#101A32' --iconBackgroundColorDark '#101A32' --splashBackgroundColor '#101A32' --splashBackgroundColorDark '#101A32'
+          src=icon-512.png
+          if [ ! -f "$src" ]; then src=logo.png; fi
+          echo "icon source: $src"
+          res=android/app/src/main/res
+          rm -rf $res/mipmap-anydpi-v26
+          for d in "mdpi 48" "hdpi 72" "xhdpi 96" "xxhdpi 144" "xxxhdpi 192"; do
+            set -- $d
+            mkdir -p $res/mipmap-$1
+            convert "$src" -resize $2x$2 $res/mipmap-$1/ic_launcher.png
+            cp $res/mipmap-$1/ic_launcher.png $res/mipmap-$1/ic_launcher_round.png
+            cp $res/mipmap-$1/ic_launcher.png $res/mipmap-$1/ic_launcher_foreground.png
+          done
+          ls $res/mipmap-xxxhdpi
+
+      - name: Native voice (so Hear the word speaks)
+        run: |
+          f=android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#    <queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>\n</manifest>#' "$f"
+          d=android/app/src/main/java/app/source/gh
+          mkdir -p $d
+          cat > $d/MainActivity.java <<'JAVA'
+          package app.source.gh;
+
+          import android.os.Bundle;
+          import android.speech.tts.TextToSpeech;
+          import android.webkit.JavascriptInterface;
+          import com.getcapacitor.BridgeActivity;
+          import java.util.Locale;
+
+          public class MainActivity extends BridgeActivity {
+            private TextToSpeech tts;
+            private boolean ready = false;
+
+            public class Voice {
+              @JavascriptInterface
+              public void speak(String text, String lang, float rate) {
+                if (!ready) return;
+                try {
+                  Locale l = Locale.forLanguageTag((lang == null || lang.isEmpty()) ? "en-GB" : lang);
+                  int r = tts.setLanguage(l);
+                  if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) tts.setLanguage(Locale.ENGLISH);
+                  tts.setSpeechRate(rate <= 0 ? 1.0f : rate);
+                  tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "source");
+                } catch (Exception e) { }
+              }
+              @JavascriptInterface
+              public void stop() { if (ready) tts.stop(); }
+            }
+
+            @Override
+            public void onCreate(Bundle savedInstanceState) {
+              super.onCreate(savedInstanceState);
+              tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
+                @Override public void onInit(int status) { ready = (status == TextToSpeech.SUCCESS); }
+              });
+              getBridge().getWebView().addJavascriptInterface(new Voice(), "NativeTTS");
+            }
+
+            @Override
+            public void onDestroy() {
+              if (tts != null) tts.shutdown();
+              super.onDestroy();
+            }
+          }
+          JAVA
+          grep -n "package" $d/MainActivity.java | head -1
 
       - name: Build APK
         run: |
