@@ -1364,6 +1364,83 @@ function shelf(bd){bd.innerHTML='<h3>My shelf ('+mine.length+')</h3>'+(mine.leng
 src(W.querySelector('#bd'));return function(){}}
 R.reg({id:'library',name:'Library Lab',desc:'Free legal books, textbooks and a shelf of your own.',c:['#f59e0b','#ef4444'],icon:ic('<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 6l4 1-3 13-4-1z"/>'),start:start});
 })();
+
+(function(){
+var G=window.__G,el=G.el,R=window.__games;
+function ic(p){return '<svg viewBox="0 0 24 24">'+p+'</svg>'}
+var CSS='<style>.aw{height:100%;overflow:auto;padding:10px;color:#fff}.aw h3{margin:6px 0 4px;font-size:16px}.aw p{font-size:13px;line-height:1.45;opacity:.85;margin:4px 0}.aw .row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center}.aw .box{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:10px;margin:8px 0}.aw input[type=range]{width:100%}.aw .sw{width:64px;height:64px;border-radius:14px;border:2px solid rgba(255,255,255,.5);display:inline-block}.aw .dot{width:34px;height:34px;border-radius:50%;border:2px solid #fff;padding:0}.aw .ok{color:#6ee7a0}.aw canvas{max-width:100%;border-radius:12px;touch-action:none}</style>';
+function h2r(h,s,l){s/=100;l/=100;var a=s*Math.min(l,1-l);function f(n){var k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))}return[f(0),f(8),f(4)]}
+function hex(c){return '#'+c.map(function(v){return ('0'+Math.max(0,Math.min(255,Math.round(v))).toString(16)).slice(-2)}).join('')}
+function lerp(a,b,t){return a.map(function(v,i){return v+(b[i]-v)*t})}
+var PR=[[229,57,53],[253,216,53],[30,91,216]],SE={'01':[251,140,0],'12':[67,160,71],'02':[123,63,160]},PN=['Red','Yellow','Blue'];
+function mixP(i,j,t){var a=PR[i],b=PR[j],k=[i,j].sort().join('');var s=SE[k===('02')?'02':k];if(i>j){var q=i;i=j;j=q;a=PR[i];b=PR[j];t=1-t}return t<.5?lerp(a,s,t*2):lerp(s,b,(t-.5)*2)}
+function start(root,api){
+var W=el('div','aw');root.appendChild(W);var sc=0,done={};function award(k,p){if(done[k])return;done[k]=1;sc+=p;api.score(sc)}
+W.innerHTML=CSS+'<div class="row" id="tb"><button class="gbtn" data-t="0">Mix</button><button class="gbtn" data-t="1">Colour wheel</button><button class="gbtn" data-t="2">Paint</button></div><div id="bd"></div>';
+function go(i){[].forEach.call(W.querySelectorAll('#tb .gbtn'),function(b,j){b.classList.toggle('on',i===j)});var bd=W.querySelector('#bd');bd.innerHTML='';[mix,wheel,paint][i](bd)}
+W.querySelector('#tb').onclick=function(e){var b=e.target.closest('[data-t]');if(b)go(+b.dataset.t)};
+function mix(bd){var A=0,B=1,t=.5,tg=null,tgi=null;
+bd.innerHTML='<h3>Mix paint</h3><p>Primary colours (red, yellow, blue) mix to make secondary colours. Pick two and slide to change the amounts. This is a simplified model of real paint.</p><div class="row"><button class="dot" data-a="0" style="background:#e53935"></button><button class="dot" data-a="1" style="background:#fdd835"></button><button class="dot" data-a="2" style="background:#1e5bd8"></button><span>+</span><button class="dot" data-b="0" style="background:#e53935"></button><button class="dot" data-b="1" style="background:#fdd835"></button><button class="dot" data-b="2" style="background:#1e5bd8"></button></div><input type="range" id="t" min="0" max="100" value="50"><div class="row"><span class="sw" id="s"></span><span id="n" style="font-size:13px"></span></div><div class="box"><b>Challenge</b><p>Match the target colour.</p><div class="row"><span class="sw" id="g"></span><button class="gbtn" data-n="1">New target</button><button class="gbtn" data-c="1">Check</button></div><p id="r"></p></div>';
+function u(){var c=A===B?PR[A]:mixP(A,B,t);bd.querySelector('#s').style.background=hex(c);bd.querySelector('#n').textContent=A===B?PN[A]:Math.round((1-t)*100)+'% '+PN[A]+' + '+Math.round(t*100)+'% '+PN[B]}
+function nt(){var i=Math.floor(Math.random()*3),j=(i+1+Math.floor(Math.random()*2))%3;tgi=[i,j,Math.round(Math.random()*20)/20];tg=mixP(i,j,tgi[2]);bd.querySelector('#g').style.background=hex(tg)}nt();u();
+bd.querySelector('#t').oninput=function(e){t=e.target.value/100;u()};
+bd.onclick=function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.a!=null)A=+b.dataset.a;else if(b.dataset.b!=null)B=+b.dataset.b;else if(b.dataset.n)nt();else if(b.dataset.c){var c=A===B?PR[A]:mixP(A,B,t),d=Math.hypot(c[0]-tg[0],c[1]-tg[1],c[2]-tg[2]);var ok=d<28;bd.querySelector('#r').innerHTML=ok?'<span class="ok">Great match!</span>':'Close? Try a different pair or amount.';if(ok){sc+=5;api.score(sc);nt()}}u()}}
+function wheel(bd){var hue=0;
+bd.innerHTML='<h3>Colour wheel</h3><p>Tap a colour. Complementary colours sit opposite each other and make strong contrast. Analogous colours sit side by side and feel calm. Triadic colours are spread evenly.</p><canvas id="cv" width="280" height="280" style="display:block;margin:auto"></canvas><div class="box" id="bx"></div>';
+var x=bd.querySelector('#cv').getContext('2d');
+function draw(){x.clearRect(0,0,280,280);for(var i=0;i<12;i++){var a0=(i*30-15-90)*Math.PI/180,a1=a0+Math.PI/6;x.beginPath();x.moveTo(140,140);x.arc(140,140,135,a0,a1);x.fillStyle=hex(h2r(i*30,80,52));x.fill();if(i*30===hue){x.lineWidth=4;x.strokeStyle='#fff';x.stroke()}}x.beginPath();x.arc(140,140,40,0,7);x.fillStyle='#0b1020';x.fill();var r=function(h){return hex(h2r((h+360)%360,80,52))};bd.querySelector('#bx').innerHTML='<p>Selected</p><span class="sw" style="background:'+r(hue)+'"></span><p>Complementary</p><span class="sw" style="background:'+r(hue+180)+'"></span><p>Analogous</p><span class="sw" style="background:'+r(hue-30)+'"></span><span class="sw" style="background:'+r(hue+30)+'"></span><p>Triadic</p><span class="sw" style="background:'+r(hue+120)+'"></span><span class="sw" style="background:'+r(hue+240)+'"></span>';}
+bd.querySelector('#cv').onpointerdown=function(e){var b=this.getBoundingClientRect(),dx=e.clientX-b.left-b.width/2,dy=e.clientY-b.top-b.height/2;if(Math.hypot(dx,dy)<b.width*.14)return;var a=(Math.atan2(dy,dx)*180/Math.PI+90+360)%360;hue=Math.round(a/30)%12*30;draw();award('w',5)};draw()}
+function paint(bd){var col='#e53935',sz=8,er=0,stack=[];
+bd.innerHTML='<h3>Paint</h3><div class="row" id="pl"></div><input type="range" id="sz" min="2" max="30" value="8"><canvas id="cv" width="320" height="320" style="background:#fff;display:block;width:100%;max-width:340px;margin:auto"></canvas><div class="row"><button class="gbtn" data-a="er">Eraser</button><button class="gbtn" data-a="undo">Undo</button><button class="gbtn" data-a="clr">Clear</button></div>';
+var pl=['#e53935','#fb8c00','#fdd835','#43a047','#1e5bd8','#7b3fa0','#6d4c41','#111111'];bd.querySelector('#pl').innerHTML=pl.map(function(c){return '<button class="dot" data-c="'+c+'" style="background:'+c+'"></button>'}).join('');
+var cv=bd.querySelector('#cv'),x=cv.getContext('2d'),dn=0,lx=0,ly=0,strokes=0;x.lineCap='round';x.lineJoin='round';
+function pos(e){var b=cv.getBoundingClientRect();return[(e.clientX-b.left)*320/b.width,(e.clientY-b.top)*320/b.height]}
+cv.onpointerdown=function(e){stack.push(x.getImageData(0,0,320,320));if(stack.length>10)stack.shift();dn=1;var p=pos(e);lx=p[0];ly=p[1];x.strokeStyle=er?'#fff':col;x.lineWidth=sz;x.beginPath();x.moveTo(lx,ly);x.lineTo(lx+.1,ly);x.stroke();try{cv.setPointerCapture(e.pointerId)}catch(z){}};
+cv.onpointermove=function(e){if(!dn)return;var p=pos(e);x.beginPath();x.moveTo(lx,ly);x.lineTo(p[0],p[1]);x.stroke();lx=p[0];ly=p[1]};
+cv.onpointerup=cv.onpointercancel=function(){if(dn){dn=0;if(++strokes>=5)award('p',10)}};
+bd.querySelector('#sz').oninput=function(e){sz=+e.target.value};
+bd.onclick=function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.c){col=b.dataset.c;er=0}else if(b.dataset.a==='er')er=1;else if(b.dataset.a==='undo'){var s=stack.pop();if(s)x.putImageData(s,0,0)}else if(b.dataset.a==='clr'){stack.push(x.getImageData(0,0,320,320));x.fillStyle='#fff';x.fillRect(0,0,320,320)}}}
+go(0);return function(){}}
+R.reg({id:'artlab',name:'Art Lab',desc:'Mix colours, learn colour theory, and paint.',c:['#ec4899','#f59e0b'],icon:ic('<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2s0-2 1.5-2h2a4 4 0 0 0 4-4c0-5-4.5-10-9-10z"/><circle cx="7.5" cy="11" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16.5" cy="11" r="1"/>'),start:start});
+})();
+
+(function(){
+var G=window.__G,el=G.el,R=window.__games;
+function ic(p){return '<svg viewBox="0 0 24 24">'+p+'</svg>'}
+var CSS='<style>.ew{height:100%;overflow:auto;padding:10px;color:#fff}.ew h3{margin:6px 0 4px;font-size:16px}.ew p{font-size:13px;line-height:1.45;opacity:.85;margin:4px 0}.ew .row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center}.ew .box{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:10px;margin:8px 0}.ew label{font-size:12px;display:block;margin-top:6px}.ew input[type=range]{width:100%}.ew canvas{width:100%;max-width:340px;display:block;margin:auto;border-radius:12px;background:#0b1020;touch-action:none}.ew .ok{color:#6ee7a0}.ew .bad{color:#ff8a9a}</style>';
+function start(root,api){
+var W=el('div','ew');root.appendChild(W);var raf=0,sc=0,done={};function award(k,p){if(done[k])return;done[k]=1;sc+=p;api.score(sc)}
+W.innerHTML=CSS+'<div class="row" id="tb"><button class="gbtn" data-t="0">Rocket</button><button class="gbtn" data-t="1">Car</button><button class="gbtn" data-t="2">Robot arm</button></div><div id="bd"></div>';
+function go(i){cancelAnimationFrame(raf);[].forEach.call(W.querySelectorAll('#tb .gbtn'),function(b,j){b.classList.toggle('on',i===j)});var bd=W.querySelector('#bd');bd.innerHTML='';[rocket,car,arm][i](bd)}
+W.querySelector('#tb').onclick=function(e){var b=e.target.closest('[data-t]');if(b)go(+b.dataset.t)};
+function sl(id,lab,mn,mx,v,st){return '<label>'+lab+': <b id="v_'+id+'">'+v+'</b></label><input type="range" id="'+id+'" min="'+mn+'" max="'+mx+'" step="'+(st||1)+'" value="'+v+'">'}
+function bind(bd,ids,f){ids.forEach(function(i){bd.querySelector('#'+i).oninput=function(){bd.querySelector('#v_'+i).textContent=this.value;f&&f()}})}
+function val(bd,i){return +bd.querySelector('#'+i).value}
+/* rocket */
+function rocket(bd){
+bd.innerHTML='<h3>Build a rocket</h3><p>Newton\u2019s second law: acceleration = (thrust \u2212 weight) \u00F7 mass. If thrust is less than weight, the rocket cannot lift off. Fuel adds mass but gives burn time.</p><canvas id="cv" width="300" height="320"></canvas>'+sl('th','Thrust (N)',100,1500,600,10)+sl('dm','Empty mass (kg)',5,40,15)+sl('fu','Fuel (kg, burns 1 kg per second)',1,15,6)+'<div class="row"><button class="gbtn on" id="go">Launch</button></div><p id="rs"></p><p style="opacity:.6">Simple 1-D model with gravity 9.8 m/s\u00B2 and basic air drag. Goal: reach 300 m.</p>';
+bind(bd,['th','dm','fu']);var cv=bd.querySelector('#cv'),x=cv.getContext('2d'),run=0;
+function sim(){var T=val(bd,'th'),dm=val(bd,'dm'),fu=val(bd,'fu'),tr=[],h=0,v=0,t=0,dt=.05,max=0;while(t<120){var f=Math.max(0,fu-t),m=dm+f,F=(t<fu?T:0)-m*9.8-.004*v*Math.abs(v);if(h<=0&&F<0&&v<=0){F=0;v=0;h=0}var a=F/m;v+=a*dt;h+=v*dt;if(h<0){h=0;if(t>fu)break}t+=dt;tr.push(h);if(h>max)max=h;if(t>fu&&h<=0)break}return{tr:tr,max:max}}
+function draw(h,t){x.fillStyle='#0b1020';x.fillRect(0,0,300,320);x.fillStyle='#1b2a49';x.fillRect(0,290,300,30);var y=Math.max(40,Math.min(285,285-h*0.9));if(h>300)y=Math.max(40,285-(h-300)*0.2-270);x.fillStyle='#e5e7eb';x.fillRect(142,y-34,16,34);x.fillStyle='#ef4444';x.beginPath();x.moveTo(142,y-34);x.lineTo(150,y-50);x.lineTo(158,y-34);x.fill();x.fillStyle='#fb923c';if(t)x.beginPath(),x.moveTo(145,y),x.lineTo(150,y+14+Math.random()*10),x.lineTo(155,y),x.fill();x.fillStyle='#fff';x.font='12px sans-serif';x.fillText('Height: '+Math.round(h)+' m',8,18)}
+draw(0,0);
+bd.querySelector('#go').onclick=function(){if(run)return;var T=val(bd,'th'),dm=val(bd,'dm'),fu=val(bd,'fu');var r=sim(),i=0;if(T<=(dm+fu)*9.8){bd.querySelector('#rs').innerHTML='<span class="bad">Thrust ('+T+' N) is less than weight ('+Math.round((dm+fu)*98)/10+' N). It stays on the pad. Add thrust or cut mass.</span>';return}run=1;bd.querySelector('#rs').textContent='';(function f(){if(i>=r.tr.length){run=0;var ok=r.max>=300;bd.querySelector('#rs').innerHTML='Max height: <b>'+Math.round(r.max)+' m</b> '+(ok?'<span class="ok">Goal reached!</span>':'Try more thrust or more fuel.');if(ok)award('r',15);return}draw(r.tr[i],i*.05<fu);i+=4;raf=requestAnimationFrame(f)})()}}
+/* car */
+function car(bd){
+bd.innerHTML='<h3>Build a car</h3><p>A motor turns wheels through gears. A big gear ratio gives strong pull but lower top speed. Heavy cars accelerate slowly. Race over 100 m. Goal: under 12 s.</p><canvas id="cv" width="320" height="110"></canvas>'+sl('gr','Gear ratio',1,12,5,.5)+sl('wr','Wheel radius (cm)',10,40,25)+sl('ms','Car mass (kg)',50,250,120)+'<div class="row"><button class="gbtn on" id="go">Race</button></div><p id="rs"></p><p style="opacity:.6">Simple model: motor 25 N\u00B7m, max 6000 rpm, drag and grip limit included.</p>';
+bind(bd,['gr','wr','ms']);var cv=bd.querySelector('#cv'),x=cv.getContext('2d'),run=0;
+function sim(){var g=val(bd,'gr'),r=val(bd,'wr')/100,m=val(bd,'ms'),p=0,v=0,t=0,dt=.02,tr=[];var vmax=6000*2*Math.PI/60*r/g;while(p<100&&t<60){var F=25*g/r*(v<vmax?1-v/vmax:0);F=Math.min(F,.8*m*9.8);F-=.5*1.2*.6*v*v+.015*m*9.8;v+=F/m*dt;if(v<0)v=0;p+=v*dt;t+=dt;tr.push(p)}return{tr:tr,t:t,ok:p>=100,vmax:vmax}}
+function draw(p){x.fillStyle='#0b1020';x.fillRect(0,0,320,110);x.fillStyle='#374151';x.fillRect(0,78,320,12);x.fillStyle='#fff';x.fillRect(306,60,4,30);var cx=10+p*2.9;x.fillStyle='#22d3ee';x.fillRect(cx,52,34,18);x.fillRect(cx+7,44,18,10);x.fillStyle='#111';x.beginPath();x.arc(cx+8,72,8,0,7);x.arc(cx+28,72,8,0,7);x.fill()}draw(0);
+bd.querySelector('#go').onclick=function(){if(run)return;var r=sim(),i=0;run=1;(function f(){if(i>=r.tr.length){run=0;bd.querySelector('#rs').innerHTML=r.ok?'Time: <b>'+r.t.toFixed(1)+' s</b> '+(r.t<12?'<span class="ok">Goal reached!</span>':'Try other gears.'):'<span class="bad">Did not finish. Try a lower gear ratio.</span>';if(r.ok&&r.t<12)award('c',15);return}draw(r.tr[i]);i+=2;raf=requestAnimationFrame(f)})()}}
+/* arm */
+function arm(bd){
+bd.innerHTML='<h3>Robot arm</h3><p>Robot arms use joints driven by motors. The angle of each joint decides where the hand ends up (forward kinematics). Move both joints to touch the target.</p><canvas id="cv" width="300" height="300"></canvas>'+sl('a1','Shoulder angle',-90,180,45)+sl('a2','Elbow angle',-150,150,-30)+'<p id="rs"></p>';
+bind(bd,['a1','a2'],draw);var cv=bd.querySelector('#cv'),x=cv.getContext('2d'),L1=100,L2=80,tg;
+function nt(){var a=(Math.random()*120-30)*Math.PI/180,b=(Math.random()*160-80)*Math.PI/180,A=a;tg=[150+Math.cos(A)*L1+Math.cos(A+b)*L2,260-(Math.sin(A)*L1+Math.sin(A+b)*L2)]}nt();
+function draw(){var a=val(bd,'a1')*Math.PI/180,b=a+val(bd,'a2')*Math.PI/180,x1=150+Math.cos(a)*L1,y1=260-Math.sin(a)*L1,x2=x1+Math.cos(b)*L2,y2=y1-Math.sin(b)*L2;x.fillStyle='#0b1020';x.fillRect(0,0,300,300);x.fillStyle='#374151';x.fillRect(110,262,80,20);x.lineCap='round';x.strokeStyle='#f59e0b';x.lineWidth=14;x.beginPath();x.moveTo(150,260);x.lineTo(x1,y1);x.stroke();x.strokeStyle='#22d3ee';x.beginPath();x.moveTo(x1,y1);x.lineTo(x2,y2);x.stroke();x.fillStyle='#fff';[[150,260],[x1,y1]].forEach(function(p){x.beginPath();x.arc(p[0],p[1],7,0,7);x.fill()});x.strokeStyle='#f472b6';x.lineWidth=3;x.beginPath();x.arc(tg[0],tg[1],12,0,7);x.stroke();x.fillStyle='#ef4444';x.beginPath();x.arc(x2,y2,6,0,7);x.fill();var d=Math.hypot(x2-tg[0],y2-tg[1]);bd.querySelector('#rs').innerHTML=d<12?'<span class="ok">Target touched! New target.</span>':'Distance to target: '+Math.round(d)+' px';if(d<12){award('a'+Math.random(),5);nt();setTimeout(draw,600)}}
+draw()}
+go(0);return function(){cancelAnimationFrame(raf)}}
+R.reg({id:'englab',name:'Engineering Lab',desc:'Build a rocket, a car and a robot arm.',c:['#64748b','#22d3ee'],icon:ic('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'),start:start});
+})();
 </script>
 <style>#adm{position:fixed;inset:0;z-index:70;background:radial-gradient(110% 50% at 10% -10%,rgba(34,211,238,.18),transparent 60%),radial-gradient(90% 50% at 100% 100%,rgba(123,92,255,.2),transparent 60%),#050711;color:#e8ecff;display:flex;flex-direction:column;font-family:system-ui,sans-serif}
 #adm .abar{display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px)+10px) 14px 10px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);backdrop-filter:blur(14px)}
