@@ -1739,10 +1739,10 @@ var tg=[P.x,1.15,P.z],ce,cc,fov=.98;
 if(mode&&mode.cam){ce=mode.cam.eye;cc=mode.cam.ctr;fov=mode.cam.fov||.8}else{var cp=Math.cos(pit),dx=Math.sin(cy)*cp,dz=Math.cos(cy)*cp,mx=dist;if(dx>1e-4)mx=Math.min(mx,(W.hw-.45-tg[0])/dx);else if(dx<-1e-4)mx=Math.min(mx,(-W.hw+.45-tg[0])/dx);if(dz>1e-4)mx=Math.min(mx,(W.hd-.45-tg[2])/dz);else if(dz<-1e-4)mx=Math.min(mx,(-W.hd+.45-tg[2])/dz);mx=Math.max(1.6,mx);var pe=Math.min(1.35,pit+(dist-mx)*.12);ce=[tg[0]+dx*mx*Math.cos(pe)/cp,tg[1]+Math.sin(pe)*mx,tg[2]+dz*mx*Math.cos(pe)/cp];cc=tg;ce[1]=Math.min(ce[1],4.1)}
 if(!ready){eye=ce.slice();ctr=cc.slice();ready=true}var k=Math.min(1,dt*(mode?4.5:14));for(var i=0;i<3;i++){eye[i]+=(ce[i]-eye[i])*k;ctr[i]+=(cc[i]-ctr[i])*k}
 if(r.post)r.post.begin();r.clear(SK);r.cam(eye,ctr,fov,SK,cfg.fog||60);r.depthWrite(true);
-for(i=0;i<D.length;i++)r.draw(D[i][0],D[i][1],D[i][2]);
+var cl=mode&&mode.clear;for(i=0;i<D.length;i++){if(cl){var m=D[i][1];if(Math.abs(m[12]-cl[0])<1.75&&Math.abs(m[14]-cl[1])<.8&&m[13]>.9&&m[13]<2.3)continue}r.draw(D[i][0],D[i][1],D[i][2])}
 if(!mode)S.forEach(function(s){if(s.hide&&s.hide())return;var pu=1+Math.sin(t*3)*.06;r.draw(cyl,M(s.x,.01,s.z,.5*pu,.03,.5*pu,0),{c:[.95,.85,.5],e:[.28,.24,.1],a:.55,s:0})});
 W.live=true;if(cfg.draw)cfg.draw(W,t,dt);if(mode&&mode.draw)mode.draw.call(mode,W,t,dt);W.live=false;
-N.forEach(function(n){if(n.hidden)return;var pz=n.pose;PER(n.x,n.y0||0,n.z,n.yaw,pz,n.sd,[.9,.9,.9],t+n.wt)});
+N.forEach(function(n){if(n.hidden)return;if(cl&&Math.hypot(n.x-cl[0],n.z-cl[1])<2.2)return;var pz=n.pose;PER(n.x,n.y0||0,n.z,n.yaw,pz,n.sd,[.9,.9,.9],t+n.wt)});
 if(!(mode&&mode.hideMe))PER(P.x,0,P.z,P.yaw,P.mv?'walk':'idle',P.sd,[.9,.9,.9],t);
 if(r.post)r.post.end({k:.25,vg:.45,warm:.5,th:.82});
 /* bubbles */
@@ -1780,7 +1780,7 @@ var el=G.el,OLD={},IDX={};
 ['lab','itlab','biolab','artlab','englab','library'].forEach(function(id){R.list.forEach(function(g,i){if(g.id===id){OLD[id]=g;IDX[id]=i}})});
 window.__worldIds=['lab','itlab','biolab','artlab','englab','library'];
 var BLK=function(c,s){return{c:c,s:s==null?.3:s}};
-function ov(id,tab){return function(W){W.open(OLD[id].start,tab)}}
+function ov(id,tab){return function(W){var f=window.__WS&&window.__WS[id+':'+tab];if(f)return f(W);W.open(OLD[id].start,tab)}}
 function reg(id,cfg,build){var old=OLD[id];if(!old)return;R.list[IDX[id]]=Object.assign({},old,{start:function(root,api){var W=null;try{W=G3.world(root,api,cfg)}catch(e){W=null;try{window.__tele&&window.__tele('err',{m:'world '+id+': '+String(e&&e.message||e).slice(0,90),p:'games'})}catch(_){}}
 if(!W)return old.start(root,api);try{build(W,G3.worldKit(W))}catch(e){try{window.__tele&&window.__tele('err',{m:'build '+id+': '+String(e&&e.message||e).slice(0,90),p:'games'})}catch(_){}W.cleanup();return old.start(root,api)}return W.cleanup}})}
 window.__regWorld=reg;window.__ov=ov;
@@ -2077,6 +2077,61 @@ K.bench(-4,4.8,3.4,1.2,[.5,.5,.52]);K.bench(4,4.8,3.4,1.2,[.5,.5,.52]);W.cylp(-4
 W.cylp(-1.2,.9,-4.2,.1,.5,{c:WH});W.add('k',-1.2,1.4,-4.2,.1,.2,.1,{c:RED});K.door(3,0,'s');K.plant(-8,6.6,1);K.plant(8,-6.6,1);
 W.npc({x:-4,z:5.9,yaw:Math.PI,pose:'work',sd:2});W.npc({x:4.4,z:3.7,yaw:0,pose:'work',sd:0});W.npc({x:-1.4,z:.8,yaw:Math.PI/2,pose:'idle',sd:3,chat:1});W.npc({x:-.4,z:.8,yaw:-Math.PI/2,pose:'idle',sd:1,chat:1});
 W.npc({x:-6.4,z:-.8,yaw:Math.PI,pose:'work',sd:1});W.npc({x:3,z:1,mode:'wander',sd:2,pts:[PG(-3,2,0),PG(3,1.5,0),PG(0,-1.2,Math.PI),PG(-7,4,1.57)],rest:'work',chat:1})});
+})();
+
+(function(){
+var G=window.__G,G3=window.__G3;if(!G||!G3||!G3.world)return;var el=G.el;window.__WS=window.__WS||{};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function phCol(p){var s=[[1,[.85,.1,.1]],[3,[.95,.45,.1]],[5,[.95,.8,.15]],[7,[.3,.7,.3]],[9,[.2,.5,.8]],[11,[.45,.25,.7]],[14,[.35,.15,.55]]];p=Math.max(1,Math.min(14,p));for(var i=1;i<s.length;i++)if(p<=s[i][0]){var a=s[i-1],b=s[i],f=(p-a[0])/(b[0]-a[0]);return[0,1,2].map(function(k){return a[1][k]+(b[1][k]-a[1][k])*f})}return s[s.length-1][1]}
+function mkUI(){var ui=el('div','');ui.style.cssText='position:absolute;inset:0;pointer-events:none;color:#fff;font-family:system-ui';var c=el('div','');c.style.cssText='position:absolute;left:50%;top:62px;transform:translateX(-50%);width:min(92%,380px);background:rgba(20,16,12,.8);border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:9px 13px;font:600 13px/1.35 system-ui';ui.appendChild(c);var h=el('div','');h.style.cssText='position:absolute;left:50%;bottom:150px;transform:translateX(-50%);font:600 12px system-ui;background:rgba(20,16,12,.65);padding:5px 10px;border-radius:12px;white-space:nowrap';ui.appendChild(h);return{ui:ui,card:c,hint:h}}
+/* bench, glassware helpers */
+function flask(W,x,z,liq,fill,a){W.cylp(x,.92,z,.3,.18,{c:[.85,.92,.95],a:.35,s:1});W.cylp(x,1.1,z,.12,.3,{c:[.85,.92,.95],a:.35,s:1});if(liq)W.cylp(x,.93,z,.27,.05+fill*.2,{c:liq,a:a||.85,s:.7,e:[liq[0]*.12,liq[1]*.12,liq[2]*.12]})}
+/* ===== TITRATION ===== */
+window.__WS['lab:Titration']=function(W){var X=-4.5,Z=-2.2,U=mkUI(),round=1,score=0,net,opt=0,drop=0,msg='';var OP=[['+ Acid 1 ml',-1],['+ Acid 5 ml',-5],['+ Base 1 ml',1],['+ Base 5 ml',5]];
+function newR(){net=-(5+Math.floor(Math.random()*9));if(Math.random()<.4)net=-net}
+function ph(){return 7+3.2*Math.tanh(net/3)}
+function upd(){var p=ph();U.card.innerHTML='<b>Titration</b> \u2022 Round '+round+'/5 \u2022 Score '+score+'<div style="font-weight:500;margin-top:3px">Goal: bring the flask to pH 7 (\u00B10.4).</div><div style="font-size:20px;font-weight:800;margin-top:4px;color:'+(Math.abs(p-7)<=.4?'#9cc08a':'#fff')+'">pH '+p.toFixed(1)+'</div><div style="font-weight:500;opacity:.9">'+esc(msg)+'</div>';U.hint.textContent='\u25C0 \u25B6 '+OP[opt][0]+'  \u2022  \u2715 add  \u2022  \u25B3 check  \u2022  \u25CB leave'}
+newR();upd();
+W.mode({title:'Titration',ui:U.ui,stick:true,noorbit:true,hideMe:true,noexit:true,clear:[X,Z],cam:{eye:[X,2.9,.9],ctr:[X,1.0,Z],fov:.85},
+keys:function(d){opt=(opt+(d==='left'||d==='up'?3:1))%4;upd()},
+press:function(b){if(b==='o'){W.endMode();return true}if(b==='x'){net+=OP[opt][1];drop=1;msg='Added '+OP[opt][0].slice(2)+'.';W.api.sfx&&W.api.sfx('tap');upd();return true}
+if(b==='tr'){if(Math.abs(ph()-7)<=.4){score+=10;W.api.score(score);W.api.sfx&&W.api.sfx('coin');if(round>=5){msg='Finished! Final score '+score+'.';round=1;score=0}else{round++;msg='Neutral! Next flask.'}newR()}else msg=ph()<7?'Still acidic. Add base.':'Too basic. Add acid.';upd();return true}return true},
+draw:function(W,t){var p=ph(),c=phCol(p);W.cylp(X-.55,.92,Z,.05,.12,{c:[.3,.3,.32],s:.6});W.cylp(X-.55,1.04,Z,.025,1.1,{c:[.5,.5,.52],s:.9});W.box(X-.3,1.9,Z,.5,.04,.04,{c:[.5,.5,.52],s:.9});W.cylp(X-.05,1.25,Z,.05,.65,{c:[.9,.95,1],a:.4,s:1});W.cylp(X-.05,1.3,Z,.04,.35,{c:[.4,.6,.9],a:.6,s:.6});W.cylp(X-.05,1.2,Z,.012,.06,{c:[.3,.3,.3]});
+flask(W,X,Z,c,.8+Math.min(.5,round*.02));if(drop>0){drop=Math.max(0,drop-.03);W.ball(X-.05,1.2-.25*(1-drop)-.05,Z,.05,{c:[.5,.7,1],a:drop})}},exit:function(){}})};
+/* ===== FLAME TEST ===== */
+window.__WS['lab:Flame']=function(W){var X=0,Z=-2.2,U=mkUI(),M=[['Sodium','yellow-orange',[1,.75,.15]],['Copper','blue-green',[.2,.85,.6]],['Potassium','lilac',[.75,.55,.95]],['Calcium','orange-red',[1,.45,.2]],['Lithium','crimson red',[.95,.15,.25]]],sel=0,quiz=false,hid=0,score=0,msg='',hold=0;
+function upd(){U.card.innerHTML='<b>Flame test</b> \u2022 Score '+score+'<div style="font-weight:500;margin-top:3px">'+(quiz?'Quiz: which metal makes this flame? Choose and press \u2715.':'Hold a metal salt in the flame and watch the colour.')+'</div><div style="font-size:16px;font-weight:800;margin-top:4px">'+(quiz?'Metal: '+M[sel][0]:M[sel][0]+' \u2192 '+M[sel][1])+'</div><div style="font-weight:500;opacity:.9">'+esc(msg)+'</div>';U.hint.textContent='\u25C0 \u25B6 choose metal  \u2022  \u2715 '+(quiz?'answer':'hold in flame')+'  \u2022  \u25B3 '+(quiz?'explore':'quiz')+'  \u2022  \u25CB leave'}
+upd();
+W.mode({title:'Flame test',ui:U.ui,stick:true,noorbit:true,hideMe:true,noexit:true,clear:[X,Z],cam:{eye:[X,2.9,.9],ctr:[X,1.0,Z],fov:.85},
+keys:function(d){sel=(sel+(d==='left'||d==='up'?M.length-1:1))%M.length;if(!quiz)hold=0;msg='';upd()},
+press:function(b){if(b==='o'){W.endMode();return true}if(b==='tr'){quiz=!quiz;hid=Math.floor(Math.random()*M.length);hold=quiz?1:0;msg='';upd();return true}
+if(b==='x'){if(quiz){if(sel===hid){score+=10;W.api.score(score);msg='Correct!';W.api.sfx&&W.api.sfx('coin')}else msg='Not quite: that flame is '+M[hid][0]+'.';hid=Math.floor(Math.random()*M.length)}else{hold=1.6}upd();return true}return true},
+draw:function(W,t){W.cylp(X,.92,Z,.07,.2,{c:[.15,.15,.17],s:.7});W.cylp(X,1.1,Z,.03,.1,{c:[.5,.5,.52],s:.8});var fc=quiz?M[hid][2]:(hold>0?M[sel][2]:[.4,.6,1]);hold=Math.max(0,hold-.016);var fl=1+Math.sin(t*14)*.1;W.ball(X,1.3,Z,.18*fl,{c:fc,e:[fc[0]*.6,fc[1]*.6,fc[2]*.6],a:.75});W.ball(X,1.2,Z,.1,{c:[.3,.4,1],e:[.1,.15,.5],a:.8});W.box(X+.12,1.28,Z,.3,.02,.02,{c:[.6,.6,.62],s:.8});W.ball(X+.28,1.28,Z,.05,{c:[.9,.9,.85]})},exit:function(){}})};
+/* ===== INDICATORS ===== */
+window.__WS['lab:Indicators']=function(W){var X=4.5,Z=-2.2,U=mkUI(),L=[['Lemon juice',2.2],['Vinegar',2.9],['Pure water',7],['Baking soda solution',8.4],['Soapy water',10.2]],sel=0,done={},score=0,msg='';
+function upd(){var p=L[sel][1];U.card.innerHTML='<b>Universal indicator</b> \u2022 Score '+score+'<div style="font-weight:500;margin-top:3px">Add indicator to each liquid. Red = strong acid, green = neutral, blue/purple = base.</div><div style="font-size:16px;font-weight:800;margin-top:4px">'+L[sel][0]+(done[sel]?' \u2192 pH '+p+' ('+(p<6.5?'acid':p>7.5?'base':'neutral')+')':'')+'</div><div style="font-weight:500;opacity:.9">'+esc(msg)+'</div>';U.hint.textContent='\u25C0 \u25B6 choose liquid  \u2022  \u2715 add indicator  \u2022  \u25CB leave'}upd();
+W.mode({title:'Indicators',ui:U.ui,stick:true,noorbit:true,hideMe:true,noexit:true,clear:[X,Z],cam:{eye:[X,2.9,.9],ctr:[X,1.0,Z],fov:.85},
+keys:function(d){sel=(sel+(d==='left'||d==='up'?L.length-1:1))%L.length;upd()},
+press:function(b){if(b==='o'){W.endMode();return true}if(b==='x'){if(!done[sel]){done[sel]=1;score+=5;W.api.score(score);msg='The colour shows the pH.';W.api.sfx&&W.api.sfx('coin')}upd();return true}return true},
+draw:function(W,t){for(var i=0;i<L.length;i++){var x=X-1.0+i*.5,c=done[i]?phCol(L[i][1]):[.85,.9,.92];W.cylp(x,.92,Z,.15,.45,{c:[.9,.95,1],a:.35,s:1});W.cylp(x,.93,Z,.13,.28,{c:c,a:.85,s:.7,e:done[i]?[c[0]*.12,c[1]*.12,c[2]*.12]:[0,0,0]});if(i===sel)W.cylp(x,.9,Z,.2,.02,{c:[.95,.85,.5],e:[.5,.4,.1]})}},exit:function(){}})};
+/* ===== PHOTOSYNTHESIS ===== */
+window.__WS['biolab:Photosynthesis']=function(W){var X=0,Z=-2.4,U=mkUI(),D=[20,40,60,80],sel=1,res={},run=0,bub=[];
+function rate(d){return Math.round(48*(30/d)*(30/d)/1.0)}
+function upd(){var r=res[sel];U.card.innerHTML='<b>Photosynthesis</b><div style="font-weight:500;margin-top:3px">A water plant gives off oxygen bubbles when light reaches it. Move the lamp and count bubbles per minute.</div><div style="font-size:16px;font-weight:800;margin-top:4px">Lamp distance: '+D[sel]+' cm'+(r!=null?' \u2192 '+r+' bubbles/min':'')+'</div><div style="font-weight:500;opacity:.9">'+(Object.keys(res).length>=3?'Pattern: the closer the lamp, the more bubbles (teaching model).':'Try at least three distances.')+'</div>';U.hint.textContent='\u25C0 \u25B6 lamp distance  \u2022  \u2715 run 10 s  \u2022  \u25CB leave'}upd();
+W.mode({title:'Photosynthesis',ui:U.ui,stick:true,noorbit:true,hideMe:true,noexit:true,clear:[X,Z],cam:{eye:[X,2.9,.9],ctr:[X,1.0,Z],fov:.85},
+keys:function(d){if(run>0)return;sel=(sel+(d==='left'||d==='up'?D.length-1:1))%D.length;upd()},
+press:function(b){if(b==='o'){W.endMode();return true}if(b==='x'&&run<=0){run=10;bub=[];res[sel]=rate(D[sel]);W.api.score&&W.api.score(Object.keys(res).length*10);W.api.sfx&&W.api.sfx('tap');upd();return true}return true},
+draw:function(W,t,dt){var lx=X-.9+(D[sel]/80)*.9*0+(-.2-D[sel]/90*1.1);W.cylp(X,.92,Z,.35,.5,{c:[.85,.92,.95],a:.3,s:1});W.cylp(X,.93,Z,.33,.42,{c:[.4,.7,.95],a:.45,s:.5});for(var i=0;i<5;i++)W.ball(X+(i-2)*.05,1.0+i*.05,Z,.12,{c:[.2,.55,.2],s:.1});W.cylp(X-.02,.93,Z,.02,.4,{c:[.2,.5,.2]});
+W.cylp(lx,.92,Z,.04,.55,{c:DKc,s:.6});W.ball(lx,1.55,Z,.28,{c:[1,.95,.75],e:[.8,.7,.4]});
+if(run>0){run-=dt;var r=res[sel]/60;if(Math.random()<r*dt*1.6)bub.push({x:X+(Math.random()-.5)*.1,y:1.0,l:1.4});if(run<=0)upd()}bub.forEach(function(b){b.y+=dt*.28;b.l-=dt;W.ball(b.x,b.y,Z,.035,{c:[.95,.98,1],a:.7})});bub=bub.filter(function(b){return b.l>0&&b.y<1.34})},exit:function(){}})};
+var DKc=[.25,.25,.28];
+/* ===== OSMOSIS ===== */
+window.__WS['biolab:Osmosis']=function(W){var X=5,Z=-2.4,U=mkUI(),C=[['Pure water',0,'+18%'],['Weak salt water',.5,'+4%'],['Medium salt water',1,'-6%'],['Strong salt water',2,'-14%']],sel=0,res={},t0=0;
+function upd(){var r=res[sel];U.card.innerHTML='<b>Osmosis</b><div style="font-weight:500;margin-top:3px">A potato piece sits in a solution for a while. Water moves through the cell membranes. Does it gain or lose mass?</div><div style="font-size:16px;font-weight:800;margin-top:4px">'+C[sel][0]+(r?' \u2192 mass change '+C[sel][2]:'')+'</div><div style="font-weight:500;opacity:.9">'+(Object.keys(res).length>=3?'Water moves toward the stronger solution, so strong salt water makes it shrink (teaching model).':'Test at least three solutions.')+'</div>';U.hint.textContent='\u25C0 \u25B6 solution  \u2022  \u2715 soak potato  \u2022  \u25CB leave'}upd();
+W.mode({title:'Osmosis',ui:U.ui,stick:true,noorbit:true,hideMe:true,noexit:true,clear:[X,Z],cam:{eye:[X,2.9,.9],ctr:[X,1.0,Z],fov:.85},
+keys:function(d){if(t0>0)return;sel=(sel+(d==='left'||d==='up'?C.length-1:1))%C.length;upd()},
+press:function(b){if(b==='o'){W.endMode();return true}if(b==='x'&&t0<=0){t0=3;res[sel]=1;W.api.score&&W.api.score(Object.keys(res).length*10);W.api.sfx&&W.api.sfx('tap');upd();return true}return true},
+draw:function(W,t,dt){if(t0>0)t0-=dt;var c=C[sel],pct=res[sel]&&t0<=0?parseFloat(c[2]):0,sc=1+pct/100*(t0>0?0:1);W.cylp(X,.92,Z,.38,.5,{c:[.85,.92,.95],a:.3,s:1});W.cylp(X,.93,Z,.36,.38,{c:c[1]>1?[.85,.9,.95]:[.6,.8,.95],a:.5,s:.5});W.box(X,1.0,Z,.22*sc,.12*sc,.12*sc,{c:[.85,.75,.5],s:.2});for(var i=0;i<4;i++)if(c[1]>0)W.ball(X-.2+i*.13,1.18,Z+.1,.04,{c:[1,1,1],a:.7})},exit:function(){}})};
 })();
 
 (function(){
