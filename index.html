@@ -1780,10 +1780,10 @@ var el=G.el,OLD={},IDX={};
 ['lab','itlab','biolab','artlab','englab','library'].forEach(function(id){R.list.forEach(function(g,i){if(g.id===id){OLD[id]=g;IDX[id]=i}})});
 window.__worldIds=['lab','itlab','biolab','artlab','englab','library'];
 var BLK=function(c,s){return{c:c,s:s==null?.3:s}};
-function ov(id,tab){return function(W){var f=window.__WS&&window.__WS[id+':'+tab];if(f)return f(W);W.open(OLD[id].start,tab)}}
+function ov(id,tab){return function(W,st){var f=window.__WS&&window.__WS[id+':'+tab];if(f)return f(W,st);W.open(OLD[id].start,tab)}}
 function reg(id,cfg,build){var old=OLD[id];if(!old)return;R.list[IDX[id]]=Object.assign({},old,{start:function(root,api){var W=null;try{W=G3.world(root,api,cfg)}catch(e){W=null;try{window.__tele&&window.__tele('err',{m:'world '+id+': '+String(e&&e.message||e).slice(0,90),p:'games'})}catch(_){}}
 if(!W)return old.start(root,api);try{build(W,G3.worldKit(W))}catch(e){try{window.__tele&&window.__tele('err',{m:'build '+id+': '+String(e&&e.message||e).slice(0,90),p:'games'})}catch(_){}W.cleanup();return old.start(root,api)}return W.cleanup}})}
-window.__regWorld=reg;window.__ov=ov;
+window.__origStart={};['lab','itlab','biolab','artlab','englab','library'].forEach(function(id){if(OLD[id])window.__origStart[id]=OLD[id].start});window.__regWorld=reg;window.__ov=ov;
 var LINES={sci:['Did you balance the equation?','Acid goes in slowly!','My indicator turned pink!','Goggles on, please.','What is the pH of lemon juice?','Can I borrow the pipette?','Our flame turned yellow!','Write down every reading.'],
 it:['My code has a bug...','Try a longer password.','Have you tried binary?','Check the tag is closed.','Loops save so much time.','The model is learning!','Never share your password.','Let us debug it together.'],
 bio:['I can see the cell wall!','Plants need light to grow.','Focus slowly on the knob.','Water moves into the cell.','Label the nucleus.','Look at the chloroplasts.','What does the root do?','Draw what you see.'],
@@ -2132,6 +2132,13 @@ W.mode({title:'Osmosis',ui:U.ui,stick:true,noorbit:true,hideMe:true,noexit:true,
 keys:function(d){if(t0>0)return;sel=(sel+(d==='left'||d==='up'?C.length-1:1))%C.length;upd()},
 press:function(b){if(b==='o'){W.endMode();return true}if(b==='x'&&t0<=0){t0=3;res[sel]=1;W.api.score&&W.api.score(Object.keys(res).length*10);W.api.sfx&&W.api.sfx('tap');upd();return true}return true},
 draw:function(W,t,dt){if(t0>0)t0-=dt;var c=C[sel],pct=res[sel]&&t0<=0?parseFloat(c[2]):0,sc=1+pct/100*(t0>0?0:1);W.cylp(X,.92,Z,.38,.5,{c:[.85,.92,.95],a:.3,s:1});W.cylp(X,.93,Z,.36,.38,{c:c[1]>1?[.85,.9,.95]:[.6,.8,.95],a:.5,s:.5});W.box(X,1.0,Z,.22*sc,.12*sc,.12*sc,{c:[.85,.75,.5],s:.2});for(var i=0;i<4;i++)if(c[1]>0)W.ball(X-.2+i*.13,1.18,Z+.1,.04,{c:[1,1,1],a:.7})},exit:function(){}})};
+
+/* ===== desk screens: existing panels shown on the monitor inside the room ===== */
+function screenMode(id,tab,title){return function(W,st){var old=window.__games.list.filter(function(g){return g.id===id})[0],orig=window.__origStart&&window.__origStart[id];if(!orig){W.open(old.start,tab);return}
+var ui=el('div','');ui.style.cssText='position:absolute;inset:0;pointer-events:none';var bz=el('div','');bz.style.cssText='position:absolute;left:3%;right:3%;top:56px;bottom:196px;pointer-events:auto;background:#0f0f10;border:9px solid #202022;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.6);overflow:hidden;display:flex;flex-direction:column';var bar=el('div','');bar.style.cssText='padding:5px 10px;font:700 12px system-ui;color:#cfd;background:#1b1b1d;display:flex;justify-content:space-between';bar.innerHTML='<span>'+esc(title)+'</span><span style="opacity:.6">\u25CB leave</span>';bz.appendChild(bar);var pn=el('div','gm');pn.style.cssText='position:relative;flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;padding:4px 8px 14px';bz.appendChild(pn);ui.appendChild(bz);var cl=null;
+setTimeout(function(){try{cl=orig(pn,W.api)}catch(e){pn.textContent='Could not open.'}setTimeout(function(){var bs=pn.querySelectorAll('button');for(var i=0;i<bs.length;i++)if(bs[i].textContent.trim().toLowerCase().indexOf(tab.toLowerCase())===0){bs[i].click();break}},60)},30);
+W.mode({title:title,ui:ui,noorbit:true,hideMe:true,noexit:true,clear:[st.x+.7,st.z-1.6],cam:{eye:[st.x+.7,1.8,st.z],ctr:[st.x+.7,1.0,st.z-1.8],fov:.9},press:function(b){if(b==='o'){W.endMode();return true}return true},exit:function(){try{cl&&cl()}catch(e){}}})}}
+[['itlab','Code'],['itlab','AI'],['itlab','Binary'],['itlab','Web'],['itlab','Safety'],['biolab','Microscope']].forEach(function(a){window.__WS[a[0]+':'+a[1]]=screenMode(a[0],a[1],a[0]==='itlab'?'Computer: '+a[1]:'Microscope')});
 })();
 
 (function(){
