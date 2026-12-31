@@ -2139,6 +2139,22 @@ var ui=el('div','');ui.style.cssText='position:absolute;inset:0;pointer-events:n
 setTimeout(function(){try{cl=orig(pn,W.api)}catch(e){pn.textContent='Could not open.'}setTimeout(function(){var bs=pn.querySelectorAll('button');for(var i=0;i<bs.length;i++)if(bs[i].textContent.trim().toLowerCase().indexOf(tab.toLowerCase())===0){bs[i].click();break}},60)},30);
 W.mode({title:title,ui:ui,noorbit:true,hideMe:true,noexit:true,clear:[st.x+.7,st.z-1.6],cam:{eye:[st.x+.7,1.8,st.z],ctr:[st.x+.7,1.0,st.z-1.8],fov:.9},press:function(b){if(b==='o'){W.endMode();return true}return true},exit:function(){try{cl&&cl()}catch(e){}}})}}
 [['itlab','Code'],['itlab','AI'],['itlab','Binary'],['itlab','Web'],['itlab','Safety'],['biolab','Microscope']].forEach(function(a){window.__WS[a[0]+':'+a[1]]=screenMode(a[0],a[1],a[0]==='itlab'?'Computer: '+a[1]:'Microscope')});
+
+/* ===== ART: mix paint in the room ===== */
+(function(){var P=[['Red',[.7,.1,.1]],['Yellow',[.95,.8,.15]],['Blue',[.15,.3,.7]],['White',[.95,.95,.92]],['Black',[.08,.08,.09]],['Green',[.2,.5,.2]]],
+RU={'Red+Yellow':['orange',[.9,.45,.1]],'Blue+Yellow':['green',[.25,.55,.2]],'Blue+Red':['purple',[.4,.15,.5]],'Red+White':['pink',[.95,.6,.65]],'Blue+White':['light blue',[.55,.7,.9]],'White+Yellow':['cream',[.97,.92,.6]],'Black+Red':['dark red',[.35,.05,.05]],'Black+Blue':['navy',[.07,.1,.25]],'Black+White':['grey',[.5,.5,.5]],'Black+Yellow':['olive',[.4,.38,.08]],'Green+Red':['brown',[.4,.25,.1]],'Green+White':['mint',[.65,.85,.7]],'Blue+Green':['teal',[.1,.45,.45]],'Green+Yellow':['lime',[.6,.8,.2]],'Black+Green':['dark green',[.07,.2,.08]]},
+TG=[['orange','Red','Yellow'],['green','Blue','Yellow'],['purple','Blue','Red'],['pink','Red','White'],['grey','Black','White'],['brown','Green','Red']];
+function key(a,b){return [a,b].sort().join('+')}
+window.__WS['artlab:Mix']=function(W){var X=0,Z=2.2,U=mkUI(),cur=0,pk=[],score=0,msg='',tg=TG[Math.floor(Math.random()*TG.length)];
+function mixc(){if(pk.length<2)return pk.length?P[pk[0]][1]:[.9,.88,.82];var k=key(P[pk[0]][0],P[pk[1]][0]);if(RU[k])return RU[k][1];var a=P[pk[0]][1],b=P[pk[1]][1];return[0,1,2].map(function(i){return(a[i]+b[i])/2})}
+function upd(){U.card.innerHTML='<b>Mix paint</b> \u2022 Score '+score+'<div style="font-weight:500;margin-top:3px">Goal: make <b>'+tg[0]+'</b>. Pick two paints.</div><div style="font-size:15px;font-weight:800;margin-top:4px">'+P[cur][0]+(pk.length?' \u2022 mixing: '+pk.map(function(i){return P[i][0]}).join(' + '):'')+'</div><div style="font-weight:500;opacity:.9">'+esc(msg)+'</div>';U.hint.textContent='\u25C0 \u25B6 choose paint  \u2022  \u2715 add to bowl  \u2022  \u25B3 new goal  \u2022  \u25CB leave'}upd();
+W.mode({title:'Mix paint',ui:U.ui,stick:true,noorbit:true,hideMe:true,noexit:true,cam:{eye:[X,2.7,4.5],ctr:[X,.9,Z],fov:.8},
+keys:function(d){cur=(cur+(d==='left'||d==='up'?P.length-1:1))%P.length;upd()},
+press:function(b){if(b==='o'){W.endMode();return true}if(b==='tr'){tg=TG[Math.floor(Math.random()*TG.length)];pk=[];msg='';upd();return true}
+if(b==='x'){if(pk.length>=2)pk=[];pk.push(cur);W.api.sfx&&W.api.sfx('tap');if(pk.length===2){var k=key(P[pk[0]][0],P[pk[1]][0]),r=RU[k],ok=key(tg[1],tg[2])===k;if(ok){score+=10;W.api.score(score);msg='Yes! '+P[pk[0]][0]+' + '+P[pk[1]][0]+' makes '+tg[0]+'.';W.api.sfx&&W.api.sfx('coin')}else msg='That makes '+(r?r[0]:'a muddy mix')+'. Try again.'}else msg='';upd();return true}return true},
+draw:function(W,t){for(var i=0;i<P.length;i++){var x=X-1.2+i*.48;W.cylp(x,.77,Z-.4,.15,.12,{c:P[i][1],s:.6});if(i===cur)W.cylp(x,.74,Z-.4,.22,.02,{c:[.95,.85,.5],e:[.5,.4,.1]});if(pk.indexOf(i)>=0)W.cylp(x,.89,Z-.4,.1,.03,{c:P[i][1],s:.8})}
+var c=mixc();W.cylp(X,.77,Z+.3,.34,.08,{c:[.92,.92,.9],s:.7});W.cylp(X,.84,Z+.3,.3,.03,{c:c,s:.8});if(pk.length===2)W.ball(X,.9,Z+.3,.2+Math.sin(t*4)*.01,{c:c,s:.8})},exit:function(){}})};
+window.__WS['artlab:Colour wheel']=screenMode('artlab','Colour wheel','Colour wheel');})();
 })();
 
 (function(){
