@@ -1786,7 +1786,7 @@ return W};
 /* ---------- helpers for room builders ---------- */
 G3.worldKit=function(W){var K={};
 var WALL=function(c){return{c:c,p:6,s:.05}};
-K.shell=function(o){var hw=W.hw,hd=W.hd,H=o.h||4.6;W.box(0,-.1,0,hw*2+1,.2,hd*2+1,{c:o.floor,p:o.fp==null?5:o.fp,s:.35});
+K.shell=function(o){var LB=function(c){return c&&c.map(function(v){return Math.min(1,v*1.4+.06)})};o.floor=LB(o.floor);o.wall=LB(o.wall);var hw=W.hw,hd=W.hd,H=o.h||4.6;W.box(0,-.1,0,hw*2+1,.2,hd*2+1,{c:o.floor,p:o.fp==null?5:o.fp,s:.35});
 W.box(0,H/2,-hd-.2,hw*2+1,H,.4,WALL(o.wall));W.box(0,H/2,hd+.2,hw*2+1,H,.4,WALL(o.wall));W.box(-hw-.2,H/2,0,.4,H,hd*2+1,WALL(o.wall));W.box(hw+.2,H/2,0,.4,H,hd*2+1,WALL(o.wall));
 var bc=o.base||[.3,.27,.24];W.box(0,.12,-hd+.04,hw*2,.24,.1,{c:bc});W.box(0,.12,hd-.04,hw*2,.24,.1,{c:bc});W.box(-hw+.04,.12,0,.1,.24,hd*2,{c:bc});W.box(hw-.04,.12,0,.1,.24,hd*2,{c:bc});
 W.box(0,H-.04,-hd+.1,hw*2,.08,.2,{c:bc});W.box(0,H-.04,hd-.1,hw*2,.08,.2,{c:bc});W.box(-hw+.1,H-.04,0,.2,.08,hd*2,{c:bc});W.box(hw-.1,H-.04,0,.2,.08,hd*2,{c:bc});
