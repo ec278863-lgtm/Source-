@@ -560,6 +560,9 @@ html[data-chat=exam] .dm-t .dm-tx{background:var(--surface);border:2px solid #45
 #gh .mg>div:not(.mt){background:rgba(120,80,30,.18)!important;border-radius:14px}
 #gh .tc{background:linear-gradient(#fff,#e2efff)!important;border:2px solid #fff!important;box-shadow:0 5px 0 #8fb2e8,0 10px 18px rgba(0,40,110,.25)}
 #gh .tc.w{background:linear-gradient(#ffe8a0,#ffc94a)!important}
+#gh .qq{background:linear-gradient(#fff,#e6f1ff)!important;color:#12305f!important;text-shadow:none;border:2px solid #fff!important;box-shadow:0 5px 0 #8fb2e8,0 10px 20px rgba(0,40,110,.25)}
+#gh .qo{background:linear-gradient(#fff,#dbe9ff)!important;color:#12305f!important;text-shadow:none;border:2px solid #fff!important;box-shadow:0 4px 0 #8fb2e8}
+#gh .qo:active{transform:translateY(3px);box-shadow:0 1px 0 #8fb2e8}
 </style>
 <script>(function(){
 var D=document,LS='source.games',GAMES=[],cur=null,hub=null;
@@ -1133,7 +1136,7 @@ var FS='precision mediump float;varying vec3 vn,vw;uniform vec3 uC,uE,uCam,uFog;
 +'if(uPat>1.5&&uPat<2.5){float k=mod(floor(vw.x*3.)+floor(vw.z*3.),2.);col*=mix(.62,1.,k);}'
 +'if(uPat>2.5&&uPat<3.5){col*=.82+.18*sin(vw.x*38.+sin(vw.z*6.+vw.y*9.)*2.);}'
 +'float sh=1.;if(uPat>3.5&&uPat<4.5){col*=.8+.35*nz(vw.xz*90.)+.25*step(.93,h2(floor(vw.xz*160.)));}if(uPat>4.5&&uPat<5.5){vec2 q=vw.xz*2.2;vec2 f=fract(q);float gr=step(.03,f.x)*step(.03,f.y);col*=mix(.45,.9+.1*h2(floor(q)),gr);col*=.92+.08*nz(vw.xz*30.);}if(uPat>5.5){col*=.9+.1*nz(vw.xy*14.);col*=.7+.3*smoothstep(-.6,1.8,vw.y);float pn=step(.02,fract(vw.x*.9));col*=mix(.8,1.,pn);}'
-+'vec3 c=col*((.30+d1*.62+d2*.22)*mix(vec3(.80,.82,.88),vec3(1.,.96,.9),clamp(vn.y*.5+.5,0.,1.))*mix(.62,1.,smoothstep(.0,.9,vw.y)))+uE;vec3 R=reflect(-V,N);vec3 env=mix(vec3(.18,.2,.24),vec3(.95,.98,1.),smoothstep(-.1,.9,R.y));float fr=pow(1.-max(dot(N,V),0.),3.);c+=env*fr*(uGlow*.7+uSpec*.45);c*=1.-.35*smoothstep(.3,-.9,vw.y);vec3 H=normalize(L1+V);c+=pow(max(dot(N,H),0.),48.)*uSpec*vec3(1.,.98,.94);c+=pow(1.-max(dot(N,V),0.),3.)*uGlow*vec3(.6,.85,1.);'
++'vec3 c=col*((.40+d1*.62+d2*.22)*mix(vec3(.80,.82,.88),vec3(1.,.96,.9),clamp(vn.y*.5+.5,0.,1.))*mix(.62,1.,smoothstep(.0,.9,vw.y)))+uE;vec3 R=reflect(-V,N);vec3 env=mix(vec3(.18,.2,.24),vec3(.95,.98,1.),smoothstep(-.1,.9,R.y));float fr=pow(1.-max(dot(N,V),0.),3.);c+=env*fr*(uGlow*.7+uSpec*.45);c*=1.-.35*smoothstep(.3,-.9,vw.y);vec3 H=normalize(L1+V);c+=pow(max(dot(N,H),0.),48.)*uSpec*vec3(1.,.98,.94);c+=pow(1.-max(dot(N,V),0.),3.)*uGlow*vec3(.6,.85,1.);'
 +'if(uFogK>0.){float f=clamp(length(vw-uCam)/uFogK,0.,1.);c=mix(c,uFog,f*f);}gl_FragColor=vec4(c,uAlpha);}';
 function cubeD(){var f=[[0,0,1,[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],[0,0,-1,[1,-1,-1],[-1,-1,-1],[-1,1,-1],[1,1,-1]],[0,1,0,[-1,1,1],[1,1,1],[1,1,-1],[-1,1,-1]],[0,-1,0,[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]],[1,0,0,[1,-1,1],[1,-1,-1],[1,1,-1],[1,1,1]],[-1,0,0,[-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1]]],d=[];f.forEach(function(q){[0,1,2,0,2,3].forEach(function(i){var v=q[3+i];d.push(v[0]*.5,v[1]*.5,v[2]*.5,q[0],q[1],q[2])})});return new Float32Array(d)}
 function lathe(pr,seg){seg=seg||28;var d=[];for(var i=0;i<pr.length-1;i++){var a=pr[i],b=pr[i+1],dr=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dr,dy)||1,nr=dy/l,ny=-dr/l;for(var s=0;s<seg;s++){var t0=s/seg*6.2832,t1=(s+1)/seg*6.2832,c0=Math.cos(t0),s0=Math.sin(t0),c1=Math.cos(t1),s1=Math.sin(t1);var P=[[a[0]*c0,a[1],a[0]*s0,nr*c0,ny,nr*s0],[b[0]*c0,b[1],b[0]*s0,nr*c0,ny,nr*s0],[b[0]*c1,b[1],b[0]*s1,nr*c1,ny,nr*s1],[a[0]*c1,a[1],a[0]*s1,nr*c1,ny,nr*s1]];[0,1,2,0,2,3].forEach(function(k){d.push.apply(d,P[k])})}}return new Float32Array(d)}
