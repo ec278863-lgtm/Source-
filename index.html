@@ -1117,7 +1117,7 @@ function buf(a){var b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.buff
 var sp=[];var A=18,B=12;function PP(a,b){var th=a/A*6.2832,ph=b/B*3.1416;return[Math.cos(th)*Math.sin(ph),Math.cos(ph),Math.sin(th)*Math.sin(ph)]}for(var a=0;a<A;a++)for(var b=0;b<B;b++){var p1=PP(a,b),p2=PP(a+1,b),p3=PP(a+1,b+1),p4=PP(a,b+1);[p1,p2,p3,p1,p3,p4].forEach(function(v){sp.push(v[0]*.5,v[1]*.5,v[2]*.5,v[0],v[1],v[2])})}
 var r={P:P,gl:gl,cube:buf(cubeD()),sph:buf(new Float32Array(sp)),W:0,H:0,VP:null,eye:[0,0,5],
 lathe:function(pr,seg){return buf(lathe(pr,seg))},
-fit:function(){var rc=canvas.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1),w=rc.width,h=rc.height;if(w<120||h<120){w=Math.max(w,Math.min(innerWidth,520));h=Math.max(240,innerHeight*.5);canvas.style.width=w+'px';canvas.style.height=h+'px'}r.W=Math.round(w*d);r.H=Math.round(h*d);canvas.width=r.W;canvas.height=r.H;gl.viewport(0,0,r.W,r.H);if(opts.post){if(!r.post)try{r.post=post(gl,r)}catch(e){r.post=null}if(r.post)r.post.size(r.W,r.H)}},
+fit:function(){var rc=canvas.getBoundingClientRect(),d=Math.min(window.__dprCap||2,window.devicePixelRatio||1),w=rc.width,h=rc.height;if(w<120||h<120){w=Math.max(w,Math.min(innerWidth,520));h=Math.max(240,innerHeight*.5);canvas.style.width=w+'px';canvas.style.height=h+'px'}r.W=Math.round(w*d);r.H=Math.round(h*d);canvas.width=r.W;canvas.height=r.H;gl.viewport(0,0,r.W,r.H);if(opts.post){if(!r.post)try{r.post=post(gl,r)}catch(e){r.post=null}if(r.post)r.post.size(r.W,r.H)}},
 clear:function(c){gl.clearColor(c[0],c[1],c[2],1);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)},
 cam:function(eye,ctr,fov,fog,fogK){r.eye=eye;r.VP=mul(persp(fov||1,r.W/r.H,.05,80),look(eye,ctr,[0,1,0]));gl.uniformMatrix4fv(U.uVP,false,r.VP);gl.uniform3fv(U.uCam,eye);gl.uniform3fv(U.uFog,fog||[0,0,0]);gl.uniform1f(U.uFogK,fogK||0)},
 depthWrite:function(v){gl.depthMask(!!v)},
@@ -1720,9 +1720,9 @@ function npcStep(n,dt){n.wt-=dt;if(n.mode!=='wander')return;
 if(n.go){var dx=n.go[0]-n.x,dz=n.go[1]-n.z,l=Math.hypot(dx,dz);if(l<.25){n.go=null;n.wt=2+Math.random()*5;n.pose=n.rest||'idle';if(n.face!=null)n.yaw=n.face}else{n.pose='walk';n.yaw=ang(n.yaw,Math.atan2(dx,dz),dt*7);var sp=1.05*dt;if(!tryMove(n,dx/l*sp,dz/l*sp,.3)){n.bk=(n.bk||0)+dt;if(n.bk>.7){n.go=null;n.wt=.4;n.bk=0;n.pose='idle'}}else n.bk=0}}
 else if(n.wt<=0){var p=n.pts[Math.floor(Math.random()*n.pts.length)];n.go=[p[0],p[1]];n.face=p[2]}}
 /* ---------- frame ---------- */
-var PER=null,chatT=2,SK=cfg.sky||[.1,.09,.08];
+var ema=.016,qt=0,q=0,PER=null,chatT=2,SK=cfg.sky||[.1,.09,.08];
 function fit(){r.fit()}fit();setTimeout(fit,120);setTimeout(fit,500);var ro=window.ResizeObserver?new ResizeObserver(fit):null;if(ro)ro.observe(wrap);window.addEventListener('resize',fit);
-function frame(){raf=requestAnimationFrame(frame);if(dead||paused)return;var now=performance.now(),dt=Math.min(.05,(now-last)/1e3);last=now;t+=dt;
+function frame(){raf=requestAnimationFrame(frame);if(dead||paused)return;var now=performance.now(),raw=(now-last)/1e3,dt=Math.min(.05,raw);last=now;t+=dt;ema=ema*.95+Math.min(.2,raw)*.05;qt+=dt;if(qt>4&&ema>.045&&q<2){q++;qt=0;ema=.02;if(q===1){window.__dprCap=1;fit()}else{r.post=null}}
 if(!PER)PER=(G3.skinRig||G3.rig)(r);
 /* input */
 var ix=sv[0]+((kb.d||kb.arrowright)?1:0)-((kb.a||kb.arrowleft)?1:0),iy=sv[1]+((kb.w||kb.arrowup)?1:0)-((kb.s||kb.arrowdown)?1:0),il=Math.hypot(ix,iy);
